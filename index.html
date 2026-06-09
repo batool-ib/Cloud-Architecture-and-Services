@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Azure Flashcards — AZ-900</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #0f0c29 0%, #302b63 55%, #24243e 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 28px; }
+  .header h1 {
+    color: #fff; font-size: 26px; font-weight: 800;
+    letter-spacing: -0.5px; margin-bottom: 6px;
+  }
+  .header p { color: #a5b4fc; font-size: 13px; }
+
+  /* Filters */
+  .filters {
+    display: flex; gap: 8px; margin-bottom: 24px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .filter-btn {
+    padding: 7px 20px; border-radius: 20px; border: none;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all 0.2s;
+    background: rgba(255,255,255,0.08);
+    color: #c7d2fe;
+  }
+  .filter-btn.active {
+    background: #6366f1; color: #fff;
+    box-shadow: 0 0 18px rgba(99,102,241,0.45);
+    transform: scale(1.05);
+  }
+
+  /* Progress */
+  .progress-wrap { width: 100%; max-width: 620px; margin-bottom: 16px; }
+  .progress-meta {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: #94a3b8; margin-bottom: 7px;
+  }
+  .progress-meta .known-count { color: #4ade80; }
+  .progress-bar-bg {
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px; height: 6px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    background: linear-gradient(90deg, #6366f1, #a78bfa);
+    height: 100%; border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+
+  /* Card scene */
+  .scene {
+    width: 100%; max-width: 620px;
+    min-height: 340px; cursor: pointer;
+    perspective: 1200px; margin-bottom: 22px;
+  }
+  .card-inner {
+    position: relative; width: 100%; min-height: 340px;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute; width: 100%; min-height: 340px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 22px;
+    padding: 40px 36px;
+    display: flex; flex-direction: column;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.4);
+  }
+
+  .card-front {
+    background: #ffffff;
+    align-items: center; justify-content: center;
+  }
+  .card-back {
+    transform: rotateY(180deg);
+    justify-content: center;
+  }
+
+  /* Category badge */
+  .badge {
+    padding: 5px 16px; border-radius: 12px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: #fff; margin-bottom: 22px;
+    align-self: center;
+  }
+
+  .card-question {
+    color: #1e1b4b; font-size: 18px; font-weight: 600;
+    text-align: center; line-height: 1.65;
+    white-space: pre-line;
+  }
+  .card-hint {
+    color: #cbd5e1; font-size: 12px;
+    margin-top: 28px; text-align: center;
+  }
+  .card-answer {
+    font-size: 14px; line-height: 1.9;
+    white-space: pre-line;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex; gap: 10px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .btn {
+    padding: 11px 26px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08);
+    color: #fff; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn.muted { color: #c7d2fe; }
+  .btn.green {
+    background: #16a34a;
+    border-color: #16a34a;
+    box-shadow: 0 0 14px rgba(22,163,74,0.35);
+  }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  /* Stats */
+  .stats {
+    margin-top: 30px; display: flex; gap: 14px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.05);
+    border-radius: 14px; padding: 12px 22px;
+    text-align: center; min-width: 90px;
+  }
+  .stat-label { color: #94a3b8; font-size: 11px; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .stat-num { color: #fff; font-weight: 800; font-size: 22px; }
+  .stat-known { color: #4ade80; font-size: 11px; margin-top: 2px; }
+
+  /* Category color themes */
+  .theme-Storage .card-front { border: 3px solid #0284c7; }
+  .theme-Storage .card-back  { border: 3px solid #0284c7; background: #e0f2fe; }
+  .theme-Storage .card-answer { color: #0c4a6e; }
+  .theme-Storage .badge      { background: #0284c7; }
+  .theme-Storage .stat-box   { border: 1px solid rgba(2,132,199,0.25); }
+
+  .theme-Identity .card-front { border: 3px solid #7c3aed; }
+  .theme-Identity .card-back  { border: 3px solid #7c3aed; background: #f3e8ff; }
+  .theme-Identity .card-answer { color: #3b0764; }
+  .theme-Identity .badge      { background: #7c3aed; }
+  .theme-Identity .stat-box   { border: 1px solid rgba(124,58,237,0.25); }
+
+  .theme-Security .card-front { border: 3px solid #d97706; }
+  .theme-Security .card-back  { border: 3px solid #d97706; background: #fef3c7; }
+  .theme-Security .card-answer { color: #451a03; }
+  .theme-Security .badge      { background: #d97706; }
+  .theme-Security .stat-box   { border: 1px solid rgba(217,119,6,0.25); }
+
+  @media (max-width: 480px) {
+    .card-face { padding: 28px 20px; }
+    .card-question { font-size: 16px; }
+    .card-answer { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Azure Flashcards</h1>
+  <p>AZ-900 Prep &middot; Slides 34&ndash;57 &middot; 18 Cards</p>
+</div>
+
+<div class="filters" id="filters"></div>
+
+<div class="progress-wrap">
+  <div class="progress-meta">
+    <span id="counter">Card 1 of 18</span>
+    <span class="known-count" id="known-count">0 known</span>
+  </div>
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progress-bar" style="width:5.5%"></div>
+  </div>
+</div>
+
+<div class="scene" id="scene" onclick="flipCard()">
+  <div class="card-inner" id="card-inner">
+    <div class="card-face card-front" id="card-front">
+      <span class="badge" id="badge-front"></span>
+      <p class="card-question" id="question"></p>
+      <p class="card-hint">Tap to reveal answer</p>
+    </div>
+    <div class="card-face card-back" id="card-back">
+      <span class="badge" id="badge-back">Answer</span>
+      <p class="card-answer" id="answer"></p>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn" onclick="go(-1)">Prev</button>
+  <button class="btn" id="btn-known" onclick="toggleKnown(event)">Mark Known</button>
+  <button class="btn muted" onclick="goRandom(event)">Random</button>
+  <button class="btn" onclick="go(1)">Next</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<script>
+const cards = [
+  // STORAGE
+  {
+    category: "Storage",
+    question: "What is a Storage Account and its key properties?",
+    answer: "The main container for storing data on Azure\n\n- Must have a Globally Unique Name\n- Provides over-the-internet access worldwide\n- Determines storage services and redundancy options"
+  },
+  {
+    category: "Storage",
+    question: "What are the 4 Storage Redundancy options?\n(LRS / ZRS / GRS / GZRS)",
+    answer: "LRS — Locally Redundant Storage\nSingle datacenter in the primary region → 11 nines\n\nZRS — Zone-Redundant Storage\nThree availability zones in the primary region → 12 nines\n\nGRS — Geo-Redundant Storage\nSingle datacenter in the primary and secondary region → 16 nines\n\nGZRS — Geo-Zone-Redundant Storage\nThree availability zones in the primary region and a single datacenter in the secondary region → 16 nines"
+  },
+  {
+    category: "Storage",
+    question: "What are the 5 Azure Storage Services?",
+    answer: "Azure Blob — Unstructured data (images, videos, files)\n\nAzure Disk — Disks for VMs and applications\n\nAzure Queue — Messages between apps (up to 64 KB each)\n\nAzure Files — Network file shares via SMB protocol\n\nAzure Tables — Structured non-relational data (NoSQL, schema-less)"
+  },
+  {
+    category: "Storage",
+    question: "What is the public endpoint format for each storage service?",
+    answer: "Blob       → <account>.blob.core.windows.net\nFiles      → <account>.file.core.windows.net\nQueue      → <account>.queue.core.windows.net\nTable      → <account>.table.core.windows.net\nData Lake  → <account>.dfs.core.windows.net\n\nFormat: https://<storage-account-name>.[service].core.windows.net"
+  },
+  {
+    category: "Storage",
+    question: "What are the 4 Azure Storage Access Tiers?",
+    answer: "Hot — Frequently accessed data\nHighest cost, fastest access\n\nCool — Infrequently accessed\nStored at least 30 days\n\nCold — Infrequently accessed\nStored at least 90 days\n\nArchive — Rarely accessed\nStored 180+ days, slowest access, lowest cost\n\nNote: You can switch between tiers at any time"
+  },
+  {
+    category: "Storage",
+    question: "What is Azure Migrate and what does it do?",
+    answer: "A unified platform for migrating resources from On-Premises to Azure\n\n- Unified Migration Platform\n- Provides integrated and standalone tools\n- Covers both Assessment and Migration phases\n\nUse case: moving old servers or databases to the cloud"
+  },
+  {
+    category: "Storage",
+    question: "What is Azure Data Box and when do you use it?",
+    answer: "A physical device shipped by Microsoft for moving large amounts of data\n\n- Stores up to 80 Terabytes\n- Move disaster recovery backups to Azure\n- Data protected in a rugged case during transit\n- Ideal for remote locations with limited or no internet\n- Migrate data for compliance or regulatory needs\n\nUse case: too much data to upload over the internet"
+  },
+  {
+    category: "Storage",
+    question: "What is the difference between AzCopy, Storage Explorer, and Azure File Sync?",
+    answer: "AzCopy\n- Command-line tool\n- Copy blobs or files to/from storage\n- One-direction sync only\n\nAzure Storage Explorer\n- Graphical user interface\n- Works on Windows, macOS, Linux\n- Uses AzCopy internally\n\nAzure File Sync\n- Syncs Azure Files with on-premises servers\n- Bidirectional sync\n- Cloud tiering keeps frequent files local\n\nKey difference: Only File Sync is bidirectional"
+  },
+  // IDENTITY
+  {
+    category: "Identity",
+    question: "What is Microsoft Entra ID and its main features?",
+    answer: "Microsoft Azure's cloud-based Identity and Access Management service\n(formerly Azure Active Directory)\n\n- Authentication: verify employee identity on sign-in\n- Single Sign-On (SSO): one login for all apps\n- Application Management\n- B2B: external business partner access\n- Device Management"
+  },
+  {
+    category: "Identity",
+    question: "What is Microsoft Entra Domain Services?",
+    answer: "Cloud-based domain services without managing domain controllers\n\n- Get Active Directory benefits in the cloud\n- Run legacy apps that cannot use modern auth standards\n- Automatically syncs from Microsoft Entra ID\n\nUse case: old applications that only work with traditional Active Directory"
+  },
+  {
+    category: "Identity",
+    question: "What is the difference between Authentication and Authorization?",
+    answer: "Authentication\n- WHO are you?\n- Verifies identity\n- Requests legitimate credentials\n- Example: entering username and password\n\nAuthorization\n- WHAT can you do?\n- Determines level of access\n- Defines which data you can access\n- Example: can you delete a file or only read it?\n\nAuthentication always comes before Authorization"
+  },
+  {
+    category: "Identity",
+    question: "What is MFA and what are its 3 factors?",
+    answer: "Multifactor Authentication\nRequires 2 or more elements for full authentication\n\nSomething you KNOW\n- Password, PIN\n\nSomething you POSSESS\n- Phone, OTP, security key\n\nSomething you ARE\n- Fingerprint, face recognition\n\nEven if your password is stolen, attackers cannot sign in without the other factors"
+  },
+  {
+    category: "Identity",
+    question: "What is the difference between B2B and B2C in Entra External ID?",
+    answer: "B2B — Business to Business\n- For partners, vendors, suppliers\n- They use their own organization accounts\n- Access via invitation or self-service sign-up\n- Example: share a project with another company\n\nB2C — Business to Consumer\n- For end-users and customers of your app\n- Sign in with Facebook, Google, or Microsoft accounts\n- Custom sign-up and sign-in user flows\n- Example: users of your published mobile app"
+  },
+  {
+    category: "Identity",
+    question: "What is Conditional Access and what signals does it use?",
+    answer: "Brings signals together to make decisions and enforce organizational policies\n\nSignals used:\n- User or Group Membership\n- IP Location\n- Device (is it trusted?)\n- Application (which app?)\n- Risk Detection (suspicious activity?)\n\nPossible decisions:\n- Allow Access\n- Require MFA\n- Block Access"
+  },
+  {
+    category: "Identity",
+    question: "What is RBAC and what is its core principle?",
+    answer: "Role-Based Access Control\nGive each user exactly the access they need\n\nCore principle: Principle of Least Privilege\nGrant the minimum permissions needed to do the job\n\n- Fine-grained access management\n- Segregate duties within the team\n- Controls access to Azure portal and resources\n\nExample:\nDeveloper: access to their resource group only\nDBA: access to the database only\nSecurity Team: read-only across everything"
+  },
+  // SECURITY
+  {
+    category: "Security",
+    question: "What is the Zero Trust security model?",
+    answer: "Never trust anything automatically — always verify everything\n\nClassic Approach:\n- Inside the network = trusted\n- Restrict everything to a secure network\n\nZero Trust:\n- Even inside the network, you must verify\n- Protect assets anywhere with central policy\n\nGuiding principle: Never Trust, Always Verify\n\nEvery asset has its own protection, not just the perimeter"
+  },
+  {
+    category: "Security",
+    question: "What is Defense in Depth and its 7 layers?",
+    answer: "A layered approach to security\nIf one layer is breached, others still protect\n\nLayer 1: Physical Security — protect the datacenter\nLayer 2: Identity and Access — MFA, RBAC\nLayer 3: Perimeter — Firewall, DDoS Protection\nLayer 4: Network — NSGs, Subnets\nLayer 5: Compute — OS updates, endpoint protection\nLayer 6: Application — API security, secure code\nLayer 7: Data — Encryption\n\nAttacks against one layer are isolated from subsequent layers"
+  },
+  {
+    category: "Security",
+    question: "What is Microsoft Defender for Cloud?",
+    answer: "A monitoring service that provides threat protection across Azure and on-premises datacenters\n\n- Provides security recommendations\n- Detects and blocks malware\n- Analyzes and identifies potential attacks\n- Just-in-time access control for ports\n  (opens ports only when needed, then closes them)\n\nCovers both cloud and on-premises environments"
+  }
+];
+
+const categories = ["All", "Storage", "Identity", "Security"];
+let filter = "All";
+let currentIndex = 0;
+let flipped = false;
+let known = new Set();
+
+function getFiltered() {
+  return filter === "All" ? cards : cards.filter(c => c.category === filter);
+}
+
+function render() {
+  const filtered = getFiltered();
+  const card = filtered[currentIndex];
+
+  // theme
+  const scene = document.getElementById("scene");
+  scene.className = "scene theme-" + card.category;
+
+  // flip state
+  const inner = document.getElementById("card-inner");
+  inner.classList.toggle("flipped", flipped);
+
+  // content
+  document.getElementById("badge-front").textContent = card.category;
+  document.getElementById("question").textContent = card.question;
+  document.getElementById("answer").textContent = card.answer;
+
+  // progress
+  const total = filtered.length;
+  document.getElementById("counter").textContent = `Card ${currentIndex + 1} of ${total}`;
+  document.getElementById("known-count").textContent = `${known.size} known`;
+  document.getElementById("progress-bar").style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+  // known button
+  const key = card.category + "-" + currentIndex;
+  const isKnown = known.has(key);
+  const btn = document.getElementById("btn-known");
+  btn.textContent = isKnown ? "Known" : "Mark Known";
+  btn.className = isKnown ? "btn green" : "btn";
+
+  // stats
+  renderStats();
+}
+
+function renderFilters() {
+  const container = document.getElementById("filters");
+  container.innerHTML = "";
+  categories.forEach(cat => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (cat === filter ? " active" : "");
+    btn.textContent = cat;
+    btn.onclick = () => { filter = cat; currentIndex = 0; flipped = false; renderFilters(); render(); };
+    container.appendChild(btn);
+  });
+}
+
+function renderStats() {
+  const container = document.getElementById("stats");
+  container.innerHTML = "";
+  ["Storage", "Identity", "Security"].forEach(cat => {
+    const total = cards.filter(c => c.category === cat).length;
+    const catKnown = [...known].filter(k => k.startsWith(cat)).length;
+    const div = document.createElement("div");
+    div.className = "stat-box theme-" + cat;
+    div.innerHTML = `<div class="stat-label">${cat}</div><div class="stat-num">${total}</div><div class="stat-known">${catKnown} known</div>`;
+    container.appendChild(div);
+  });
+}
+
+function flipCard() { flipped = !flipped; render(); }
+
+function go(dir) {
+  flipped = false;
+  const filtered = getFiltered();
+  currentIndex = (currentIndex + dir + filtered.length) % filtered.length;
+  render();
+}
+
+function toggleKnown(e) {
+  e.stopPropagation();
+  const card = getFiltered()[currentIndex];
+  const key = card.category + "-" + currentIndex;
+  known.has(key) ? known.delete(key) : known.add(key);
+  render();
+}
+
+function goRandom(e) {
+  e.stopPropagation();
+  flipped = false;
+  const filtered = getFiltered();
+  currentIndex = Math.floor(Math.random() * filtered.length);
+  render();
+}
+
+// init
+renderFilters();
+render();
+</script>
+</body>
+</html>
